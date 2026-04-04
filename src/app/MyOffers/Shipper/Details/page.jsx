@@ -1,111 +1,254 @@
-export default function MyOfferDetails() {
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+export default function ShipperDetails() {
+  const router = useRouter();
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Données exemple - À remplacer par les données réelles
   const offer = {
-    from: "Alger, Algérie",
-    to: "Oran, Algérie",
-    category: "Clothes and Documents",
+    id: 1,
+    name: "Ahmed Benali",
+    vehicleType: "Large Van",
+    from: "Alger",
+    to: "Oran",
     date: "14:30 26 Dec 2026",
-    weight: "5Kg",
-    volume: "1.3 M",
-    fromCity: "Alger",
-    toCity: "Oran",
-    image:
-      "https://images.unsplash.com/photo-1556740749-887f6717d7e4?q=80&w=600&auto=format&fit=crop",
+    phone: "+213 555 123 456",
+    availableWeight: 800,
+    availableVolume: "4.2 M",
+    passages: ["Béchar", "Tiaret"],
+    images: [
+      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=600&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=600&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=600&auto=format&fit=crop",
+    ],
+    description:
+      "Going to Oran Tuesday. I have blankets and straps for fragile items. Can pick up along the highway. Professional and reliable driver with 10 years of experience.",
+  };
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) =>
+      prev === offer.images.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) =>
+      prev === 0 ? offer.images.length - 1 : prev - 1
+    );
   };
 
   return (
-    <main className="min-h-screen bg-[#f3f3f3] w-full pb-8">
-      <header className="sticky top-0 z-10 bg-[#f3f3f3] px-4 pt-4 pb-3 border-b border-[#e9e9e9]">
-        <div className="grid grid-cols-3 items-start">
-          <button className="justify-self-start mt-2 text-red-500 text-xl font-semibold">
+    <main className="min-h-screen w-full bg-[#F3F4F6]">
+      {/* Header */}
+      <section className="bg-white px-4 pt-4 pb-4 border-b-2 border-[#3B82F6]">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => router.back()}
+            className="text-[#1F2937] text-[24px] leading-none"
+          >
             ←
           </button>
-
-          <h1 className="justify-self-center text-[22px] font-extrabold text-[#1f2937]">
-            MyOffers Details
+          <h1 className="text-[#1F2937] text-[18px] font-extrabold leading-none">
+            Offer Details
           </h1>
-
-          <div className="justify-self-end flex flex-col items-end -mt-1">
-            <button className="w-9 h-9 rounded-full bg-white shadow flex items-center justify-center text-black">
-              ◐
-            </button>
-            <button className="mt-2 text-gray-500 text-lg leading-none">☰</button>
-          </div>
+          <div className="w-[24px]"></div>
         </div>
-      </header>
+      </section>
 
-      <section className="px-2.5 pt-4">
-        <article className="bg-white rounded-[22px] shadow-sm px-4 py-5">
-          <div className="flex gap-3 items-start">
-            <img
-              src={offer.image}
-              alt={offer.category}
-              className="w-[72px] h-[72px] rounded object-cover shrink-0"
-            />
+      <section className="px-4 pt-6 pb-8">
+        {/* Main Card */}
+        <div className="bg-white rounded-[20px] p-6 shadow-sm">
+          {/* Location Header */}
+          <div className="mb-6 pb-6 border-b border-[#E5E7EB]">
+            <h2 className="text-[16px] font-extrabold text-[#1F2937] mb-2">
+              {offer.from}, Algérie → {offer.to}, Algérie
+            </h2>
+            <p className="text-[14px] text-[#6B7280]">{offer.vehicleType}</p>
+          </div>
 
-            <div className="flex-1 min-w-0">
-              <h2 className="font-extrabold text-[18px] leading-6 text-[#111827]">
-                {offer.from}{" "}
-                <span className="text-red-500 font-bold">→</span>{" "}
+          {/* Images Carousel */}
+          {offer.images.length > 0 && (
+            <div className="mb-6 pb-6 border-b border-[#E5E7EB]">
+              <div className="relative w-full rounded-[14px] overflow-hidden bg-[#F3F4F6] mb-3">
+                <img
+                  src={offer.images[currentImageIndex]}
+                  alt={`vehicle ${currentImageIndex + 1}`}
+                  className="w-full h-80 object-cover"
+                />
+
+                {/* Navigation Buttons */}
+                {offer.images.length > 1 && (
+                  <>
+                    <button
+                      onClick={prevImage}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#1F2937] hover:bg-white transition"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      onClick={nextImage}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#1F2937] hover:bg-white transition"
+                    >
+                      ›
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Image Indicators */}
+              {offer.images.length > 1 && (
+                <div className="flex items-center justify-center gap-2">
+                  {offer.images.map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setCurrentImageIndex(index)}
+                      className={`w-2 h-2 rounded-full transition ${
+                        index === currentImageIndex
+                          ? "bg-[#FF3B30]"
+                          : "bg-[#D1D5DB]"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Details List */}
+          <div className="space-y-4">
+            {/* Date */}
+            <div className="flex items-center gap-4">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                📅
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">Date</span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                {offer.date}
+              </span>
+            </div>
+
+            {/* Vehicle Type */}
+            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                🚚
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">
+                Vehicle Type
+              </span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                {offer.vehicleType}
+              </span>
+            </div>
+
+            {/* Available Weight */}
+            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                ⚖️
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">
+                Available Weight
+              </span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                {offer.availableWeight}Kg
+              </span>
+            </div>
+
+            {/* Available Volume */}
+            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                📦
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">
+                Available Volume
+              </span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                {offer.availableVolume}
+              </span>
+            </div>
+
+            {/* From */}
+            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                📍
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">From</span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                {offer.from}
+              </span>
+            </div>
+
+            {/* To */}
+            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                🎯
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">To</span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
                 {offer.to}
-              </h2>
+              </span>
+            </div>
 
-              <p className="text-center text-[16px] text-[#333] mt-4">
-                {offer.category}
+            {/* Passages */}
+            {offer.passages.length > 0 && (
+              <div className="flex items-start gap-4 pb-4 border-b border-[#E5E7EB]">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px] mt-1">
+                  🛣️
+                </div>
+                <div className="flex-1">
+                  <span className="text-[14px] text-[#6B7280] block">
+                    Passing Through
+                  </span>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {offer.passages.map((passage, index) => (
+                      <span
+                        key={index}
+                        className="px-3 py-1 bg-[#F0F0F0] text-[12px] font-semibold text-[#2B3445] rounded-full"
+                      >
+                        {passage}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Phone */}
+            <div className="flex items-center gap-4">
+              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
+                📱
+              </div>
+              <span className="text-[14px] text-[#6B7280] min-w-32">Phone</span>
+              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                {offer.phone}
+              </span>
+            </div>
+          </div>
+
+          {/* Description Section */}
+          {offer.description && (
+            <div className="mt-6 pt-6 border-t border-[#E5E7EB]">
+              <h3 className="text-[13px] font-bold text-[#6B7280] uppercase tracking-wide mb-3">
+                Description
+              </h3>
+              <p className="text-[13px] text-[#6B7280] leading-6">
+                {offer.description}
               </p>
             </div>
-          </div>
+          )}
 
-          <div className="mt-7 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#d9d9d9] pb-2">
-              <div className="flex items-center gap-3 text-[#314650]">
-                <span>📅</span>
-                <span className="text-[15px]">Date</span>
-              </div>
-              <span className="text-[15px] text-[#314650]">{offer.date}</span>
-            </div>
-
-            <div className="flex items-center justify-between border-b border-[#d9d9d9] pb-2">
-              <div className="flex items-center gap-3 text-[#314650]">
-                <span>🧱</span>
-                <span className="text-[15px]">Weight</span>
-              </div>
-              <span className="text-[15px] text-[#314650]">{offer.weight}</span>
-            </div>
-
-            <div className="flex items-center justify-between border-b border-[#d9d9d9] pb-2">
-              <div className="flex items-center gap-3 text-[#314650]">
-                <span>🎁</span>
-                <span className="text-[15px]">Volume</span>
-              </div>
-              <span className="text-[15px] text-[#314650]">{offer.volume}</span>
-            </div>
-
-            <div className="flex items-center justify-between border-b border-[#d9d9d9] pb-2">
-              <div className="flex items-center gap-3 text-[#314650]">
-                <span>📍</span>
-                <span className="text-[15px]">From</span>
-              </div>
-              <span className="text-[15px] text-[#314650]">{offer.fromCity}</span>
-            </div>
-
-            <div className="flex items-center justify-between border-b border-[#d9d9d9] pb-2">
-              <div className="flex items-center gap-3 text-[#314650]">
-                <span>📍</span>
-                <span className="text-[15px]">To</span>
-              </div>
-              <span className="text-[15px] text-[#314650]">{offer.toCity}</span>
-            </div>
-          </div>
-
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <button className="flex-1 h-10 rounded-lg border border-gray-300 text-gray-500 text-sm">
-              Edit
-            </button>
-            <button className="flex-1 h-10 rounded-lg border border-red-300 text-red-500 text-sm">
-              Delete
+          {/* Back Button */}
+          <div className="mt-8">
+            <button
+              onClick={() => router.back()}
+              className="w-full h-12 rounded-[12px] border-2 border-[#E5E7EB] text-[#6B7280] text-[14px] font-semibold hover:bg-[#F9FAFB] transition"
+            >
+              Back
             </button>
           </div>
-        </article>
+        </div>
       </section>
     </main>
   );
