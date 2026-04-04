@@ -65,6 +65,7 @@ export default function ClientHome() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [filters, setFilters] = useState({
     wilayaFrom: "",
     wilayaTo: "",
@@ -140,6 +141,16 @@ export default function ClientHome() {
 
   const handleNavigateToShipper = () => {
     router.push("/ShipperHome");
+  };
+
+  const handleSendPackage = () => {
+    setShowCreateModal(false);
+    router.push("/CreateOfferClient");
+  };
+
+  const handleOfferTrip = () => {
+    setShowCreateModal(false);
+    router.push("/CreateOfferShipper");
   };
 
   const resetFilters = () => {
@@ -378,15 +389,6 @@ export default function ClientHome() {
                       </p>
                     </div>
                   </div>
-
-                  <div className="text-right shrink-0">
-                    <p className="text-[#FF3B30] text-[15px] font-extrabold">
-                      {request.price}
-                    </p>
-                    <p className="text-[9px] text-[#A3A3A3] font-semibold mt-0.5">
-                      BUDGET
-                    </p>
-                  </div>
                 </div>
 
                 <div className="mt-4 space-y-3">
@@ -417,9 +419,12 @@ export default function ClientHome() {
                     ⏱ {request.time}
                   </div>
 
-                  <button className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition">
-                    Send Offer
+                  <button 
+                   onClick={ () => router.push("/ClientHome/Details")}
+                  className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition">
+                    Details
                   </button>
+
                 </div>
               </article>
             ))
@@ -433,38 +438,90 @@ export default function ClientHome() {
         </div>
       </section>
 
-      <Link
-        href="/create-offer"
-        className="fixed bottom-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-[#FF3B30] text-white text-[36px] shadow-[0_12px_24px_rgba(255,59,48,0.35)] flex items-center justify-center z-20 hover:scale-110 transition"
-      >
-        +
-      </Link>
+      {/* Create New Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end">
+          <div className="w-full bg-white rounded-t-[28px] p-6 max-w-md mx-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-[24px] font-extrabold text-[#1F2937]">
+                Create New
+              </h2>
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="text-[24px] text-[#9CA3AF] hover:text-[#6B7280]"
+              >
+                ✕
+              </button>
+            </div>
 
+            <p className="text-[14px] text-[#9CA3AF] mb-6">
+              What would you like to do today?
+            </p>
+
+            {/* Send a Package */}
+            <button
+              onClick={handleSendPackage}
+              className="w-full flex items-center gap-4 px-4 py-4 mb-3 bg-white border border-[#E5E7EB] rounded-[16px] hover:bg-[#F9FAFB] transition group"
+            >
+              <div className="w-12 h-12 rounded-[10px] bg-[#FF3B30] flex items-center justify-center text-white text-[20px] flex-shrink-0 group-hover:scale-110 transition">
+                📦
+              </div>
+              <div className="flex-1 text-left">
+                <h3 className="text-[16px] font-extrabold text-[#1F2937]">
+                  Send a Package
+                </h3>
+                <p className="text-[13px] text-[#6B7280]">
+                  Ship items locally or abroad
+                </p>
+              </div>
+              <span className="text-[20px] text-[#9CA3AF]">›</span>
+            </button>
+
+            {/* Offer a Trip */}
+            <button
+              onClick={handleOfferTrip}
+              className="w-full flex items-center gap-4 px-4 py-4 bg-white border border-[#E5E7EB] rounded-[16px] hover:bg-[#F9FAFB] transition group"
+            >
+              <div className="w-12 h-12 rounded-[10px] bg-[#FF3B30] flex items-center justify-center text-white text-[20px] flex-shrink-0 group-hover:scale-110 transition">
+                🚚
+              </div>
+              <div className="flex-1 text-left">
+                <h3 className="text-[16px] font-extrabold text-[#1F2937]">
+                  Offer a Trip
+                </h3>
+                <p className="text-[13px] text-[#6B7280]">
+                  Earn money by delivering items
+                </p>
+              </div>
+              <span className="text-[20px] text-[#9CA3AF]">›</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Navigation */}
       <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-[#E5E7EB] h-20 px-5 flex items-center justify-between z-10">
         <button className="flex flex-col items-center gap-1 text-[#FF3B30] min-w-[56px]">
           <span className="text-[18px]">⌂</span>
           <span className="text-[10px] font-bold tracking-wide">HOME</span>
         </button>
 
-        <button className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px]">
-          <span className="text-[18px]">🚚</span>
-          <span className="text-[10px] font-medium tracking-wide">
-            SHIPMENTS
-          </span>
+        {/* Plus Button - Center */}
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="w-16 h-16 rounded-full bg-[#FF3B30] text-white text-[36px] shadow-[0_12px_24px_rgba(255,59,48,0.35)] flex items-center justify-center hover:scale-110 transition"
+        >
+          +
         </button>
 
-        <div className="w-16"></div>
-
-        <button className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px]">
-          <span className="text-[18px]">💬</span>
-          <span className="text-[10px] font-medium tracking-wide">
-            MESSAGES
-          </span>
-        </button>
-
-        <button className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px]">
-          <span className="text-[18px]">◠</span>
-          <span className="text-[10px] font-medium tracking-wide">PROFILE</span>
+        {/* My Offers Button */}
+        <button
+          onClick={() => router.push("/MyOffers/Client")}
+          className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px] hover:text-[#6B7280] transition"
+        >
+          <span className="text-[18px]">📋</span>
+          <span className="text-[10px] font-medium tracking-wide">MY OFFERS</span>
         </button>
       </nav>
     </main>

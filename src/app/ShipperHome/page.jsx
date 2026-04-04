@@ -198,16 +198,16 @@ export default function ShipperHome() {
 
   const handleSendPackage = () => {
     setShowCreateModal(false);
-    router.push("/send-package");
+    router.push("/CreateOfferClient");
   };
 
   const handleOfferTrip = () => {
     setShowCreateModal(false);
-    router.push("/offer-trip");
+    router.push("/CreateOfferShipper");
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#F3F4F6] pb-32">
+    <main className="min-h-screen w-full bg-[#F3F4F6] pb-24">
       {/* Header */}
       <section className="bg-[#FF3B30] rounded-b-[36px] px-4 pt-3 pb-8">
         <div className="flex items-start justify-between">
@@ -541,7 +541,10 @@ export default function ShipperHome() {
                     ⏱ {offer.publishTime}
                   </div>
 
-                  <button className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition">
+                  <button
+                    onClick={() => router.push(`/ShipperHome/Details`)}
+                    className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition"
+                  >
                     Details
                   </button>
                 </div>
@@ -619,27 +622,6 @@ export default function ShipperHome() {
         </div>
       )}
 
-      {/* Bottom Action Buttons - Centered */}
-      <div className="fixed bottom-4 left-0 right-0 z-20 flex items-center justify-center gap-4 px-4">
-        {/* Ajouter Button */}
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="flex-1 max-w-xs h-14 rounded-[14px] bg-[#FF3B30] text-white font-bold text-[15px] shadow-[0_8px_18px_rgba(255,59,48,0.25)] hover:bg-[#E63A2F] transition flex items-center justify-center gap-2"
-        >
-          <span className="text-[20px]">+</span>
-          Ajouter
-        </button>
-
-        {/* Mes Offres Button */}
-        <button
-          onClick={() => router.push("/my-offers")}
-          className="flex-1 max-w-xs h-14 rounded-[14px] bg-[#FF3B30] text-white font-bold text-[15px] shadow-[0_8px_18px_rgba(255,59,48,0.25)] hover:bg-[#E63A2F] transition flex items-center justify-center gap-2"
-        >
-          <span className="text-[20px]">📋</span>
-          Mes Offres
-        </button>
-      </div>
-
       {/* Navigation */}
       <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-[#E5E7EB] h-20 px-5 flex items-center justify-between z-10">
         <button className="flex flex-col items-center gap-1 text-[#FF3B30] min-w-[56px]">
@@ -647,12 +629,21 @@ export default function ShipperHome() {
           <span className="text-[10px] font-bold tracking-wide">HOME</span>
         </button>
 
+        {/* Plus Button - Center */}
         <button
-          onClick={() => router.push("/profile")}
+          onClick={() => setShowCreateModal(true)}
+          className="w-16 h-16 rounded-full bg-[#FF3B30] text-white text-[36px] shadow-[0_12px_24px_rgba(255,59,48,0.35)] flex items-center justify-center hover:scale-110 transition"
+        >
+          +
+        </button>
+
+        {/* My Offers Button */}
+        <button
+          onClick={() => router.push("/MyOffers/Shipper")}
           className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px] hover:text-[#6B7280] transition"
         >
-          <span className="text-[18px]">◠</span>
-          <span className="text-[10px] font-medium tracking-wide">PROFILE</span>
+          <span className="text-[18px]">📋</span>
+          <span className="text-[10px] font-medium tracking-wide">MY OFFERS</span>
         </button>
       </nav>
     </main>
