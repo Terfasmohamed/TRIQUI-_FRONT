@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Confirmation() {
   const summaryItems = [
     {
@@ -45,11 +47,18 @@ export default function Confirmation() {
   return (
     <main className="min-h-screen w-full bg-[#F3F4F6] px-4 pt-4 pb-8">
       <header className="flex items-center justify-between">
-        <button className="text-[#FF3B30] text-[20px] leading-none">←</button>
+        <Link
+          href="/CreateOfferClient"
+          className="text-[#FF3B30] text-[20px] leading-none"
+          aria-label="Back"
+        >
+          ←
+        </Link>
+
         <h1 className="text-[17px] font-extrabold text-[#1F2937]">
           Offer Posted!
         </h1>
-        <div className="w-5"></div>
+        <div className="w-5" />
       </header>
 
       <section className="pt-20 flex flex-col items-center text-center">
@@ -94,7 +103,7 @@ export default function Confirmation() {
               </div>
 
               {index !== summaryItems.length - 1 ? (
-                <div className="border-b border-[#E5E7EB] ml-11"></div>
+                <div className="border-b border-[#E5E7EB] ml-11" />
               ) : null}
             </div>
           ))}
@@ -102,13 +111,17 @@ export default function Confirmation() {
       </section>
 
       <div className="mt-6 space-y-3">
-        <button className="w-full h-14 rounded-[16px] bg-[#FF3B30] text-white text-[15px] font-extrabold shadow-[0_8px_18px_rgba(255,59,48,0.25)]">
-          See My Offers
-        </button>
+        <Link href="/MyOffers" className="block">
+          <button className="w-full h-14 rounded-[16px] bg-[#FF3B30] text-white text-[15px] font-extrabold shadow-[0_8px_18px_rgba(255,59,48,0.25)]">
+            See My Offers
+          </button>
+        </Link>
 
-        <button className="w-full h-14 rounded-[16px] border-2 border-[#FF3B30] bg-transparent text-[#FF3B30] text-[15px] font-extrabold">
-          Back to Home
-        </button>
+        <Link href="/ClientHome" className="block">
+          <button className="w-full h-14 rounded-[16px] border-2 border-[#FF3B30] bg-transparent text-[#FF3B30] text-[15px] font-extrabold">
+            Back to Home
+          </button>
+        </Link>
       </div>
     </main>
   );

@@ -460,7 +460,7 @@ export default function ShipperHome() {
       <section className="px-4 pt-4">
         <div className="bg-[#E9EAEC] rounded-[16px] p-1 flex items-center">
           <button
-            onClick={() => router.push("/client-home")}
+            onClick={() => router.push("/ClientHome")}
             className="flex-1 h-11 rounded-[12px] text-[#6B7280] font-medium text-[14px] hover:bg-[#F5F5F5] transition"
           >
             Client Requests
