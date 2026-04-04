@@ -1,6 +1,51 @@
+"use client";
+
 import Link from "next/link";
+import { useId, useMemo, useState } from "react";
 
 export default function CreateOfferShipper() {
+  const inputId = useId();
+
+  const [vehicleType, setVehicleType] = useState("leger");
+  const [spaceKg, setSpaceKg] = useState(50);
+
+  const [photos, setPhotos] = useState([
+    {
+      id: "sample",
+      url: "https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?q=80&w=600&auto=format&fit=crop",
+      file: null,
+    },
+  ]);
+
+  const vehicleOptions = useMemo(
+    () => [
+      { key: "leger", label: "Léger", icon: "🚗" },
+      { key: "camion", label: "Camion", icon: "🚚" },
+      { key: "fourgon", label: "Fourgon", icon: "🚐" },
+    ],
+    []
+  );
+
+  function onAddPhotos(files) {
+    if (!files || files.length === 0) return;
+
+    const newItems = Array.from(files).map((file) => ({
+      id: (crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`),
+      url: URL.createObjectURL(file),
+      file,
+    }));
+
+    setPhotos((prev) => [...prev, ...newItems]);
+  }
+
+  function removePhoto(id) {
+    setPhotos((prev) => {
+      const toRemove = prev.find((p) => p.id === id);
+      if (toRemove?.file) URL.revokeObjectURL(toRemove.url);
+      return prev.filter((p) => p.id !== id);
+    });
+  }
+
   return (
     <main className="min-h-screen w-full bg-white">
       {/* Header */}
@@ -33,7 +78,6 @@ export default function CreateOfferShipper() {
               placeholder="D’où partez-vous ?"
             />
             <div className="h-full w-12 grid place-items-center border-l border-[#E5E7EB] text-[#FF3B30]">
-              {/* location icon placeholder */}
               <span className="text-[18px]">📍</span>
             </div>
           </div>
@@ -67,8 +111,8 @@ export default function CreateOfferShipper() {
                 <span className="text-[18px]">📅</span>
               </div>
               <input
+                type="date"
                 className="flex-1 h-full pr-4 text-[14px] outline-none placeholder:text-[#9CA3AF]"
-                placeholder="12/10/2023"
               />
             </div>
           </div>
@@ -82,8 +126,8 @@ export default function CreateOfferShipper() {
                 <span className="text-[18px]">🕒</span>
               </div>
               <input
+                type="time"
                 className="flex-1 h-full pr-4 text-[14px] outline-none placeholder:text-[#9CA3AF]"
-                placeholder="08:00"
               />
             </div>
           </div>
@@ -114,57 +158,62 @@ export default function CreateOfferShipper() {
           </button>
         </div>
 
-        {/* Type de véhicule */}
+        {/* Type de véhicule (functional) */}
         <div>
           <label className="block text-[13px] font-extrabold text-[#111827] mb-3">
             Type de véhicule
           </label>
 
           <div className="grid grid-cols-3 gap-3">
-            {/* Selected */}
-            <button
-              type="button"
-              className="h-[86px] rounded-[14px] border-2 border-[#FF3B30] bg-[#FFF1F0] flex flex-col items-center justify-center"
-            >
-              <div className="text-[#FF3B30] text-[22px]">🚗</div>
-              <div className="mt-1 text-[12px] font-extrabold text-[#111827]">
-                Léger
-              </div>
-            </button>
+            {vehicleOptions.map((opt) => {
+              const selected = vehicleType === opt.key;
 
-            <button
-              type="button"
-              className="h-[86px] rounded-[14px] border border-[#E5E7EB] bg-white flex flex-col items-center justify-center text-[#6B7280]"
-            >
-              <div className="text-[22px]">🚚</div>
-              <div className="mt-1 text-[12px] font-extrabold">Camion</div>
-            </button>
-
-            <button
-              type="button"
-              className="h-[86px] rounded-[14px] border border-[#E5E7EB] bg-white flex flex-col items-center justify-center text-[#6B7280]"
-            >
-              <div className="text-[22px]">🚐</div>
-              <div className="mt-1 text-[12px] font-extrabold">Fourgon</div>
-            </button>
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setVehicleType(opt.key)}
+                  aria-pressed={selected}
+                  className={[
+                    "h-[86px] rounded-[14px] border flex flex-col items-center justify-center transition",
+                    selected
+                      ? "border-2 border-[#FF3B30] bg-[#FFF1F0]"
+                      : "border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB]",
+                  ].join(" ")}
+                >
+                  <div className={["text-[22px]", selected ? "text-[#FF3B30]" : ""].join(" ")}>
+                    {opt.icon}
+                  </div>
+                  <div className="mt-1 text-[12px] font-extrabold text-[#111827]">
+                    {opt.label}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Espace disponible */}
+        {/* Espace disponible (functional slider 0-10000) */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label className="block text-[13px] font-extrabold text-[#111827]">
               Espace disponible (Kg)
             </label>
             <span className="text-[14px] font-extrabold text-[#FF3B30]">
-              50 kg
+              {Number(spaceKg).toLocaleString()} kg
             </span>
           </div>
 
-          {/* (optional) slider placeholder */}
-          <div className="h-2 rounded-full bg-[#F3F4F6] overflow-hidden">
-            <div className="h-full w-1/2 bg-[#FF3B30]" />
-          </div>
+          <input
+            type="range"
+            min={0}
+            max={10000}
+            step={10}
+            value={spaceKg}
+            onChange={(e) => setSpaceKg(Number(e.target.value))}
+            className="w-full accent-[#FF3B30]"
+            aria-label="Espace disponible en kilogrammes"
+          />
         </div>
 
         {/* Numéro de téléphone */}
@@ -181,6 +230,7 @@ export default function CreateOfferShipper() {
             <input
               className="flex-1 h-full px-3 text-[14px] outline-none placeholder:text-[#9CA3AF]"
               placeholder="05 55 55 55 55"
+              inputMode="tel"
             />
 
             <div className="h-full w-12 grid place-items-center border-l border-[#E5E7EB] text-[#FF3B30]">
@@ -200,35 +250,49 @@ export default function CreateOfferShipper() {
           />
         </div>
 
-        {/* Photos */}
+        {/* Photos (dynamic + remove works) */}
         <div>
           <label className="block text-[13px] font-extrabold text-[#111827] mb-3">
             Photos du véhicule / espace
           </label>
 
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              className="w-[92px] h-[92px] rounded-[16px] border-2 border-dashed border-[#D1D5DB] bg-white grid place-items-center text-[#9CA3AF]"
+          <div className="flex items-start gap-3 flex-wrap">
+            <input
+              id={inputId}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => onAddPhotos(e.target.files)}
+            />
+
+            <label
+              htmlFor={inputId}
+              className="cursor-pointer w-[92px] h-[92px] rounded-[16px] border-2 border-dashed border-[#D1D5DB] bg-white grid place-items-center text-[#9CA3AF]"
               aria-label="Ajouter une photo"
+              title="Ajouter une photo"
             >
               <span className="text-[22px]">📷</span>
-            </button>
+            </label>
 
-            <div className="relative">
-              <img
-                src="https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?q=80&w=600&auto=format&fit=crop"
-                alt="vehicule"
-                className="w-[92px] h-[92px] rounded-[16px] object-cover"
-              />
-              <button
-                type="button"
-                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-[#E5E7EB] text-[#FF3B30] text-[14px] grid place-items-center"
-                aria-label="Supprimer"
-              >
-                ×
-              </button>
-            </div>
+            {photos.map((p) => (
+              <div key={p.id} className="relative">
+                <img
+                  src={p.url}
+                  alt="vehicule"
+                  className="w-[92px] h-[92px] rounded-[16px] object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => removePhoto(p.id)}
+                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-[#E5E7EB] text-[#FF3B30] text-[14px] grid place-items-center"
+                  aria-label="Supprimer"
+                  title="Supprimer"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 
