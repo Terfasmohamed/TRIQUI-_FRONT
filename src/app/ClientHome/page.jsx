@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { postsAPI } from "@/lib/api";
 
 const WILAYAS = [
   "Alger",
@@ -61,11 +62,22 @@ const WILAYAS = [
   "Tunis",
 ];
 
+const toKey = (s) => (s || "").trim().toLowerCase();
+const displayWilaya = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
+function weightToSize(weight) {
+  const w = Number(weight || 0);
+  if (w <= 20) return "small";
+  if (w <= 80) return "medium";
+  return "large";
+}
+
 export default function ClientHome() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+
   const [filters, setFilters] = useState({
     wilayaFrom: "",
     wilayaTo: "",
@@ -74,60 +86,75 @@ export default function ClientHome() {
     size: "",
   });
 
-  const requests = [
-    {
-      id: 1,
-      name: "Sami Mansour",
-      badge: "VERIFIED",
-      badgeColor: "bg-[#DDF8E4] text-[#34A853]",
-      price: "2,500 DA",
-      cargo: "Furniture • 150 kg",
-      cargoType: "Furniture",
-      weight: 150,
-      size: "large",
-      from: "Dely Ibrahim, Alger",
-      fromWilaya: "Alger",
-      to: "Bab Ezzouar, Alger",
-      toWilaya: "Alger",
-      note: `"Need a large van for a sofa and two armchairs. Careful handling required. Elevator available."`,
-      time: "ASAP • Today",
-      image:
-        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=300&auto=format&fit=crop",
-    },
-    {
-      id: 2,
-      name: "Meriem Belkaid",
-      badge: "REGULAR",
-      badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
-      price: "1,200 DA",
-      cargo: "Electronics • 12 kg",
-      cargoType: "Electronics",
-      weight: 12,
-      size: "small",
-      from: "Kouba, Alger",
-      fromWilaya: "Alger",
-      to: "Hydra, Alger",
-      toWilaya: "Alger",
-      note: "",
-      time: "Tomorrow • 10:00",
-      image:
-        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=300&auto=format&fit=crop",
-    },
-  ];
+  const [posts, setPosts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  // Filtrer les résultats
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setIsLoading(true);
+      setLoadError("");
+
+      try {
+        const data = await postsAPI.listClientPosts();
+        if (!cancelled) setPosts(data || []);
+      } catch (err) {
+        if (!cancelled) setLoadError(err?.message || "Failed to load posts.");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Backend post -> UI request card
+  const requests = useMemo(() => {
+    return (posts || []).map((p) => {
+      const weight = Number(p.weight || 0);
+      return {
+        id: p.id,
+        name: "Client",
+        badge: "NEW",
+        badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
+        price: "",
+        cargo: `Package • ${weight} kg`,
+        cargoType: "Package",
+        weight,
+        size: weightToSize(weight),
+        from: displayWilaya(p.origin_wilaya),
+        fromWilaya: toKey(p.origin_wilaya),
+        to: displayWilaya(p.destination),
+        toWilaya: toKey(p.destination),
+        note: p.description ? `"${p.description}"` : "",
+        time: p.created_at ? "Recently" : "—",
+        image:
+          p.image ||
+          "https://images.unsplash.com/photo-1520975958225-0b7bdfb5a5b1?q=80&w=300&auto=format&fit=crop",
+      };
+    });
+  }, [posts]);
+
   const filteredRequests = requests.filter((request) => {
     const matchesSearch =
       request.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       request.cargoType.toLowerCase().includes(searchQuery.toLowerCase());
 
+    // Make filter matching case-insensitive (dropdown uses "Alger", DB uses "alger")
     const matchesWilayaFrom =
-      !filters.wilayaFrom || request.fromWilaya === filters.wilayaFrom;
+      !filters.wilayaFrom || request.fromWilaya === toKey(filters.wilayaFrom);
     const matchesWilayaTo =
-      !filters.wilayaTo || request.toWilaya === filters.wilayaTo;
+      !filters.wilayaTo || request.toWilaya === toKey(filters.wilayaTo);
+
     const matchesWeight =
       request.weight >= filters.minWeight &&
       request.weight <= filters.maxWeight;
+
     const matchesSize = !filters.size || request.size === filters.size;
 
     return (
@@ -187,7 +214,6 @@ export default function ClientHome() {
           </div>
         </div>
 
-        {/* Search Bar with Filter Button */}
         <div className="mt-6 bg-white rounded-[18px] h-14 px-4 flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-3 text-[#9CA3AF] min-w-0 flex-1">
             <span className="text-[18px]">🔍</span>
@@ -208,7 +234,6 @@ export default function ClientHome() {
         </div>
       </section>
 
-      {/* Filter Modal */}
       {showFilters && (
         <div className="fixed inset-0 bg-black/50 z-40 flex items-end">
           <div className="w-full bg-white rounded-t-[28px] p-6 max-h-[80vh] overflow-y-auto">
@@ -224,7 +249,6 @@ export default function ClientHome() {
               </button>
             </div>
 
-            {/* Wilaya From */}
             <div className="mb-6">
               <label className="block text-[13px] font-bold text-[#6B7280] mb-2 uppercase tracking-wide">
                 Wilaya (Departure)
@@ -245,7 +269,6 @@ export default function ClientHome() {
               </select>
             </div>
 
-            {/* Wilaya To */}
             <div className="mb-6">
               <label className="block text-[13px] font-bold text-[#6B7280] mb-2 uppercase tracking-wide">
                 Wilaya (Destination)
@@ -266,7 +289,6 @@ export default function ClientHome() {
               </select>
             </div>
 
-            {/* Weight Range */}
             <div className="mb-6">
               <label className="block text-[13px] font-bold text-[#6B7280] mb-2 uppercase tracking-wide">
                 Weight (kg): {filters.minWeight}kg - {filters.maxWeight}kg
@@ -299,7 +321,6 @@ export default function ClientHome() {
               </div>
             </div>
 
-            {/* Size */}
             <div className="mb-6">
               <label className="block text-[13px] font-bold text-[#6B7280] mb-3 uppercase tracking-wide">
                 Size
@@ -321,7 +342,6 @@ export default function ClientHome() {
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex gap-3 pt-6 border-t border-[#E5E7EB]">
               <button
                 onClick={resetFilters}
@@ -354,95 +374,101 @@ export default function ClientHome() {
         </div>
 
         <h2 className="mt-5 text-[17px] font-extrabold text-[#1F2937]">
-          New Requests {filteredRequests.length > 0 && `(${filteredRequests.length})`}
+          New Requests {!isLoading && filteredRequests.length > 0 && `(${filteredRequests.length})`}
         </h2>
 
-        <div className="mt-4 space-y-4">
-          {filteredRequests.length > 0 ? (
-            filteredRequests.map((request) => (
-              <article
-                key={request.id}
-                className="bg-white rounded-[22px] px-4 py-4 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <img
-                      src={request.image}
-                      alt={request.name}
-                      className="w-10 h-10 rounded-full object-cover shrink-0"
-                    />
+        {isLoading ? (
+          <div className="py-10 text-center text-[#9CA3AF]">Loading posts...</div>
+        ) : loadError ? (
+          <div className="py-10 text-center">
+            <p className="text-red-500 font-semibold">{loadError}</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {filteredRequests.length > 0 ? (
+              filteredRequests.map((request) => (
+                <article
+                  key={request.id}
+                  className="bg-white rounded-[22px] px-4 py-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <img
+                        src={request.image}
+                        alt={request.name}
+                        className="w-10 h-10 rounded-full object-cover shrink-0"
+                      />
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-[17px] font-extrabold text-[#2B3445] leading-none">
-                          {request.name}
-                        </h3>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${request.badgeColor}`}
-                        >
-                          {request.badge}
-                        </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-[17px] font-extrabold text-[#2B3445] leading-none">
+                            {request.name}
+                          </h3>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${request.badgeColor}`}
+                          >
+                            {request.badge}
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-[#9CA3AF] mt-1">
+                          Cargo: {request.cargo}
+                        </p>
                       </div>
-
-                      <p className="text-[11px] text-[#9CA3AF] mt-1">
-                        Cargo: {request.cargo}
-                      </p>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-4 space-y-3">
-                  <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
-                    <span className="w-2 h-2 rounded-full bg-[#FF3B30] shrink-0"></span>
-                    <span>{request.from}</span>
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
+                      <span className="w-2 h-2 rounded-full bg-[#FF3B30] shrink-0"></span>
+                      <span>{request.from}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
+                      <span className="w-2 h-2 rounded-full border-2 border-[#FF3B30] shrink-0"></span>
+                      <span>{request.to}</span>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
-                    <span className="w-2 h-2 rounded-full border-2 border-[#FF3B30] shrink-0"></span>
-                    <span>{request.to}</span>
+                  {request.note ? (
+                    <div className="mt-4 rounded-[14px] bg-[#F7F8FB] px-4 py-3">
+                      <p className="text-[10px] font-bold text-[#B0B7C3] uppercase tracking-wide">
+                        Client&apos;S Note
+                      </p>
+                      <p className="text-[12px] italic text-[#6B7280] mt-2 leading-5">
+                        {request.note}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <div className="text-[11px] text-[#9CA3AF] font-medium">
+                      ⏱ {request.time}
+                    </div>
+
+                    <button
+                      onClick={() => router.push(`/ClientHome/Details?id=${request.id}`)}
+                      className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition"
+                    >
+                      Details
+                    </button>
                   </div>
-                </div>
-
-                {request.note ? (
-                  <div className="mt-4 rounded-[14px] bg-[#F7F8FB] px-4 py-3">
-                    <p className="text-[10px] font-bold text-[#B0B7C3] uppercase tracking-wide">
-                      Client&apos;S Note
-                    </p>
-                    <p className="text-[12px] italic text-[#6B7280] mt-2 leading-5">
-                      {request.note}
-                    </p>
-                  </div>
-                ) : null}
-
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <div className="text-[11px] text-[#9CA3AF] font-medium">
-                    ⏱ {request.time}
-                  </div>
-
-                  <button 
-                   onClick={ () => router.push("/ClientHome/Details")}
-                  className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition">
-                    Details
-                  </button>
-
-                </div>
-              </article>
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <p className="text-[#9CA3AF] text-[16px]">
-                No requests match your filters
-              </p>
-            </div>
-          )}
-        </div>
+                </article>
+              ))
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-[#9CA3AF] text-[16px]">
+                  No requests match your filters
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
-      {/* Create New Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-end">
           <div className="w-full bg-white rounded-t-[28px] p-6 max-w-md mx-auto">
-            {/* Header */}
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-[24px] font-extrabold text-[#1F2937]">
                 Create New
@@ -459,7 +485,6 @@ export default function ClientHome() {
               What would you like to do today?
             </p>
 
-            {/* Send a Package */}
             <button
               onClick={handleSendPackage}
               className="w-full flex items-center gap-4 px-4 py-4 mb-3 bg-white border border-[#E5E7EB] rounded-[16px] hover:bg-[#F9FAFB] transition group"
@@ -478,7 +503,6 @@ export default function ClientHome() {
               <span className="text-[20px] text-[#9CA3AF]">›</span>
             </button>
 
-            {/* Offer a Trip */}
             <button
               onClick={handleOfferTrip}
               className="w-full flex items-center gap-4 px-4 py-4 bg-white border border-[#E5E7EB] rounded-[16px] hover:bg-[#F9FAFB] transition group"
@@ -500,14 +524,12 @@ export default function ClientHome() {
         </div>
       )}
 
-      {/* Navigation */}
       <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-[#E5E7EB] h-20 px-5 flex items-center justify-between z-10">
         <button className="flex flex-col items-center gap-1 text-[#FF3B30] min-w-[56px]">
           <span className="text-[18px]">⌂</span>
           <span className="text-[10px] font-bold tracking-wide">HOME</span>
         </button>
 
-        {/* Plus Button - Center */}
         <button
           onClick={() => setShowCreateModal(true)}
           className="w-16 h-16 rounded-full bg-[#FF3B30] text-white text-[36px] shadow-[0_12px_24px_rgba(255,59,48,0.35)] flex items-center justify-center hover:scale-110 transition"
@@ -515,7 +537,6 @@ export default function ClientHome() {
           +
         </button>
 
-        {/* My Offers Button */}
         <button
           onClick={() => router.push("/MyOffers/Client")}
           className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px] hover:text-[#6B7280] transition"

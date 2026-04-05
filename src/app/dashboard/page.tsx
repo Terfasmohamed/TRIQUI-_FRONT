@@ -27,7 +27,7 @@ export default function DashboardPage() {
 
     if (!token || !userData) {
       // Pas de token = pas connecté → redirection vers login
-      router.replace("/login");
+      router.replace("/Login");
       return;
     }
 
@@ -92,22 +92,26 @@ export default function DashboardPage() {
         <h2 className="text-sm font-bold text-gray-900 mb-3">Coming Soon</h2>
 
         <div className="space-y-3 mb-6">
-          <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-            <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center">
-              <Package className="text-triqiRed" size={18} />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-gray-900">
-                Create a delivery offer
-              </p>
-              <p className="text-xs text-gray-400">Next phase</p>
-            </div>
-            <ChevronRight className="text-gray-300" size={18} />
-          </div>
+              <button
+                type="button"
+                onClick={() => router.push("/ClientHome")}
+                className="w-full flex items-center gap-3 p-3 bg-gray-50 rounded-xl text-left"
+              >
+                <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center">
+                  <Package className="text-triqiRed" size={18} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-gray-900">
+                    Create/View delivery offers
+                  </p>
+                  <p className="text-xs text-gray-400">Next phase</p>
+                </div>
+                <ChevronRight className="text-gray-300" size={18} />
+              </button>
 
           <button
             type="button"
-            onClick={() => router.push("/profile")}
+            onClick={() => router.push("/Profile")}
             className="w-full flex items-center gap-3 p-3 bg-gray-50 rounded-xl text-left"
           >
             <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center">

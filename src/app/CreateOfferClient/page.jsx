@@ -180,7 +180,9 @@ export default function CreateOfferClient() {
 
   const [description, setDescription] = useState("");
   const [weightKg, setWeightKg] = useState("");
-  const [dimensionsCm, setDimensionsCm] = useState("");
+
+  // Changed: ask for volume directly instead of dimensions
+  const [volumeM3, setVolumeM3] = useState("");
 
   // Replace free text with selectable wilayas
   const [from, setFrom] = useState("");
@@ -216,17 +218,20 @@ export default function CreateOfferClient() {
     const kg = Number(weightKg);
     const hasKg = weightKg !== "" && Number.isFinite(kg) && kg > 0;
 
+    const vol = Number(volumeM3);
+    const hasVol = volumeM3 !== "" && Number.isFinite(vol) && vol > 0;
+
     return (
       description.trim() &&
       hasKg &&
-      dimensionsCm.trim() &&
+      hasVol &&
       from.trim() &&
       to.trim() &&
       from !== to &&
       phone.trim() &&
       photos.length > 0
     );
-  }, [description, weightKg, dimensionsCm, from, to, phone, photos.length]);
+  }, [description, weightKg, volumeM3, from, to, phone, photos.length]);
 
   return (
     <main className="min-h-screen w-full bg-[#F3F4F6] pb-8">
@@ -286,16 +291,18 @@ export default function CreateOfferClient() {
 
           <div>
             <label className="block text-[13px] font-bold text-[#374151] mb-2">
-              Dimensions (cm)
+              Volume (m³)
             </label>
-            <div className="h-12 rounded-[14px] border border-[#D9DEE7] bg-[#EEF1F5] px-3 flex items-center">
+            <div className="h-12 rounded-[14px] border border-[#D9DEE7] bg-[#EEF1F5] px-3 flex items-center justify-between">
               <input
-                value={dimensionsCm}
-                onChange={(e) => setDimensionsCm(e.target.value)}
-                placeholder="Ex: 20×20×20"
+                value={volumeM3}
+                onChange={(e) => setVolumeM3(e.target.value)}
+                inputMode="decimal"
+                placeholder="Ex: 0.12"
                 className="w-full bg-transparent text-[14px] text-[#374151] outline-none placeholder:text-[#9CA3AF]"
-                aria-label="Dimensions en centimètres"
+                aria-label="Volume en mètres cubes"
               />
+              <span className="text-[13px] text-[#9CA3AF] ml-2">m³</span>
             </div>
           </div>
         </div>
