@@ -20,11 +20,11 @@ export default function LandingPage() {
       </div>
 
       <div className="mt-auto flex flex-col gap-4 pb-6 sm:pb-10">
-        <Link href="/login" className="w-full">
+        <Link href="/Login" className="w-full">
           <Button variant="primary">Login</Button>
         </Link>
 
-        <Link href="/signup" className="w-full">
+        <Link href="/SignUp" className="w-full">
           <Button variant="secondary">Sign Up</Button>
         </Link>
 

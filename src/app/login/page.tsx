@@ -120,7 +120,7 @@ function LoginContent() {
 
           <div className="text-center mt-auto pb-4">
             <span className="text-xs text-gray-500 font-medium">Don't have an account? </span>
-            <Link href="/signup" className="text-xs font-bold text-triqiRed hover:underline">
+            <Link href="/SignUp" className="text-xs font-bold text-triqiRed hover:underline">
               Sign Up
             </Link>
           </div>
