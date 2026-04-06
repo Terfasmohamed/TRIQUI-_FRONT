@@ -114,31 +114,38 @@ export default function ClientHome() {
   }, []);
 
   // Backend post -> UI request card
-  const requests = useMemo(() => {
-    return (posts || []).map((p) => {
-      const weight = Number(p.weight || 0);
-      return {
-        id: p.id,
-        name: "Client",
-        badge: "NEW",
-        badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
-        price: "",
-        cargo: `Package • ${weight} kg`,
-        cargoType: "Package",
-        weight,
-        size: weightToSize(weight),
-        from: displayWilaya(p.origin_wilaya),
-        fromWilaya: toKey(p.origin_wilaya),
-        to: displayWilaya(p.destination),
-        toWilaya: toKey(p.destination),
-        note: p.description ? `"${p.description}"` : "",
-        time: p.created_at ? "Recently" : "—",
-        image:
-          p.image ||
-          "https://images.unsplash.com/photo-1520975958225-0b7bdfb5a5b1?q=80&w=300&auto=format&fit=crop",
-      };
-    });
-  }, [posts]);
+const requests = useMemo(() => {
+  return (posts || []).map((p) => {
+    const weight = Number(p.weight || 0);
+    const user = p.users;  // 👈 joined object
+
+    const displayName = user
+      ? user.account_type === "enterprise"
+        ? user.company_name || `${user.first_name} ${user.last_name}`
+        : `${user.first_name} ${user.last_name}`
+      : "Client";  // fallback if no user
+
+    return {
+      id: p.id,
+      name: displayName,  // 👈 real name now
+      badge: "NEW",
+      badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
+      price: "",
+      cargo: `Package • ${weight} kg`,
+      cargoType: "Package",
+      weight,
+      size: weightToSize(weight),
+      from: displayWilaya(p.origin_wilaya),
+      fromWilaya: toKey(p.origin_wilaya),
+      to: displayWilaya(p.destination),
+      toWilaya: toKey(p.destination),
+      note: p.description ? `"${p.description}"` : "",
+      time: p.created_at ? "Recently" : "—",
+      image: user?.profile_picture_url ||
+        "https://images.unsplash.com/photo-1520975958225-0b7bdfb5a5b1?q=80&w=300&auto=format&fit=crop",
+    };
+  });
+}, [posts]);
 
   const filteredRequests = requests.filter((request) => {
     const matchesSearch =
