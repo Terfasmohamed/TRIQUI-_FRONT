@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { postsAPI } from "@/lib/api";
+import { authAPI, postsAPI } from "@/lib/api";
 
 const WILAYAS = [
   "Alger",
@@ -90,6 +90,22 @@ export default function ClientHome() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
+  // Logged-in user (header)
+  const [me, setMe] = useState(null);
+
+  useEffect(() => {
+    // If auth is required for this page, redirect when missing
+    const token = authAPI.getToken();
+    const user = authAPI.getUser();
+
+    if (!token || !user) {
+      router.replace("/login");
+      return;
+    }
+
+    setMe(user);
+  }, [router]);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -114,45 +130,45 @@ export default function ClientHome() {
   }, []);
 
   // Backend post -> UI request card
-const requests = useMemo(() => {
-  return (posts || []).map((p) => {
-    const weight = Number(p.weight || 0);
-    const user = p.users;  // 👈 joined object
+  const requests = useMemo(() => {
+    return (posts || []).map((p) => {
+      const weight = Number(p.weight || 0);
+      const user = p.users; // joined object
 
-    const displayName = user
-      ? user.account_type === "enterprise"
-        ? user.company_name || `${user.first_name} ${user.last_name}`
-        : `${user.first_name} ${user.last_name}`
-      : "Client";  // fallback if no user
+      const displayName = user
+        ? user.account_type === "enterprise"
+          ? user.company_name || `${user.first_name} ${user.last_name}`
+          : `${user.first_name} ${user.last_name}`
+        : "Client";
 
-    return {
-      id: p.id,
-      name: displayName,  // 👈 real name now
-      badge: "NEW",
-      badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
-      price: "",
-      cargo: `Package • ${weight} kg`,
-      cargoType: "Package",
-      weight,
-      size: weightToSize(weight),
-      from: displayWilaya(p.origin_wilaya),
-      fromWilaya: toKey(p.origin_wilaya),
-      to: displayWilaya(p.destination),
-      toWilaya: toKey(p.destination),
-      note: p.description ? `"${p.description}"` : "",
-      time: p.created_at ? "Recently" : "—",
-      image: user?.profile_picture_url ||
-        "https://images.unsplash.com/photo-1520975958225-0b7bdfb5a5b1?q=80&w=300&auto=format&fit=crop",
-    };
-  });
-}, [posts]);
+      return {
+        id: p.id,
+        name: displayName,
+        badge: "NEW",
+        badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
+        price: "",
+        cargo: `Package • ${weight} kg`,
+        cargoType: "Package",
+        weight,
+        size: weightToSize(weight),
+        from: displayWilaya(p.origin_wilaya),
+        fromWilaya: toKey(p.origin_wilaya),
+        to: displayWilaya(p.destination),
+        toWilaya: toKey(p.destination),
+        note: p.description ? `"${p.description}"` : "",
+        time: p.created_at ? "Recently" : "—",
+        image:
+          user?.profile_picture_url ||
+          "https://images.unsplash.com/photo-1520975958225-0b7bdfb5a5b1?q=80&w=300&auto=format&fit=crop",
+      };
+    });
+  }, [posts]);
 
   const filteredRequests = requests.filter((request) => {
     const matchesSearch =
       request.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       request.cargoType.toLowerCase().includes(searchQuery.toLowerCase());
 
-    // Make filter matching case-insensitive (dropdown uses "Alger", DB uses "alger")
     const matchesWilayaFrom =
       !filters.wilayaFrom || request.fromWilaya === toKey(filters.wilayaFrom);
     const matchesWilayaTo =
@@ -198,6 +214,18 @@ const requests = useMemo(() => {
     setSearchQuery("");
   };
 
+  const myDisplayName = useMemo(() => {
+    if (!me) return "";
+    return me.firstName || "User";
+  }, [me]);
+
+  const myProfilePicture = useMemo(() => {
+    return (
+      me?.profilePictureUrl ||
+      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=300&auto=format&fit=crop"
+    );
+  }, [me]);
+
   return (
     <main className="min-h-screen w-full bg-[#F3F4F6] pb-24">
       <section className="bg-[#FF3B30] rounded-b-[36px] px-4 pt-3 pb-8">
@@ -205,7 +233,7 @@ const requests = useMemo(() => {
           <div>
             <p className="text-white/85 text-[13px] mb-1">Welcome back,</p>
             <h1 className="text-white text-[34px] font-extrabold leading-none">
-              Ahmed Benali
+              {myDisplayName}
             </h1>
           </div>
 
@@ -213,11 +241,20 @@ const requests = useMemo(() => {
             <button className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center text-white text-[18px]">
               ☾
             </button>
-            <img
-              src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=300&auto=format&fit=crop"
-              alt="profile"
-              className="w-11 h-11 rounded-full object-cover border-2 border-white/30"
-            />
+
+            <button
+              type="button"
+              onClick={() => router.push("/Profile")}
+              className="rounded-full"
+              aria-label="Open profile"
+              title="Profile"
+            >
+              <img
+                src={myProfilePicture}
+                alt="profile"
+                className="w-11 h-11 rounded-full object-cover border-2 border-white/30"
+              />
+            </button>
           </div>
         </div>
 
@@ -381,7 +418,10 @@ const requests = useMemo(() => {
         </div>
 
         <h2 className="mt-5 text-[17px] font-extrabold text-[#1F2937]">
-          New Requests {!isLoading && filteredRequests.length > 0 && `(${filteredRequests.length})`}
+          New Requests{" "}
+          {!isLoading &&
+            filteredRequests.length > 0 &&
+            `(${filteredRequests.length})`}
         </h2>
 
         {isLoading ? (
@@ -454,7 +494,9 @@ const requests = useMemo(() => {
                     </div>
 
                     <button
-                      onClick={() => router.push(`/ClientHome/Details?id=${request.id}`)}
+                      onClick={() =>
+                        router.push(`/ClientHome/Details?id=${request.id}`)
+                      }
                       className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition"
                     >
                       Details
