@@ -1,51 +1,110 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { authAPI, postsAPI } from "@/lib/api";
+
+const toKey = (s) => (s || "").trim().toLowerCase();
+const displayWilaya = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
+function getPostUserId(post) {
+  // Supabase returns `user` as the foreign key field (likely a number/string).
+  // But sometimes you might have an object. This handles both.
+  if (!post) return null;
+  if (post.user && typeof post.user === "object") return post.user.id ?? null;
+  return post.user ?? null;
+}
 
 export default function MyOffersClient() {
   const router = useRouter();
 
-  const [myClientOffers, setMyClientOffers] = useState([
-    {
-      id: 1,
-      name: "Sami Mansour",
-      badge: "VERIFIED",
-      badgeColor: "bg-[#DDF8E4] text-[#34A853]",
-      price: "2,500 DA",
-      cargo: "Furniture • 150 kg",
-      cargoType: "Furniture",
-      weight: 150,
-      size: "large",
-      from: "Dely Ibrahim, Alger",
-      to: "Bab Ezzouar, Alger",
-      note:
-        "Need a large van for a sofa and two armchairs. Careful handling required. Elevator available.",
-      time: "ASAP • Today",
-      image:
-        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=300&auto=format&fit=crop",
-    },
-    {
-      id: 2,
-      name: "Meriem Belkaid",
-      badge: "REGULAR",
-      badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
-      price: "1,200 DA",
-      cargo: "Electronics • 12 kg",
-      cargoType: "Electronics",
-      weight: 12,
-      size: "small",
-      from: "Kouba, Alger",
-      to: "Hydra, Alger",
-      note: "",
-      time: "Tomorrow • 10:00",
-      image:
-        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=300&auto=format&fit=crop",
-    },
-  ]);
+  const [me, setMe] = useState(null);
 
-  const handleDelete = (id) => {
-    setMyClientOffers((prev) => prev.filter((o) => o.id !== id));
+  const [posts, setPosts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const [isDeletingId, setIsDeletingId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+
+  useEffect(() => {
+    const token = authAPI.getToken();
+    const user = authAPI.getUser();
+
+    if (!token || !user) {
+      router.replace("/login");
+      return;
+    }
+
+    setMe(user);
+  }, [router]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setIsLoading(true);
+      setLoadError("");
+
+      try {
+        const data = await postsAPI.listClientPosts();
+        if (!cancelled) setPosts(data || []);
+      } catch (err) {
+        if (!cancelled) setLoadError(err?.message || "Failed to load offers.");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const myClientOffers = useMemo(() => {
+    if (!me) return [];
+    const myId = me.id;
+
+    return (posts || [])
+      .filter((p) => String(getPostUserId(p)) === String(myId))
+      .map((p) => {
+        const weight = p.weight ?? "";
+        const cargoType = "Package";
+
+        return {
+          id: p.id,
+          cargoType,
+          badge: "POSTED",
+          badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
+          price: "",
+          cargo: `Package${weight ? ` • ${weight} kg` : ""}`,
+          from: displayWilaya(p.origin_wilaya),
+          to: displayWilaya(p.destination),
+          note: p.description || "",
+          time: p.created_at ? "Recently" : "—",
+          image:
+            me?.profilePictureUrl ||
+            "https://images.unsplash.com/photo-1520975958225-0b7bdfb5a5b1?q=80&w=300&auto=format&fit=crop",
+        };
+      });
+  }, [posts, me]);
+
+  const handleDelete = async (id) => {
+    if (!id) return;
+
+    setDeleteError("");
+    setIsDeletingId(id);
+
+    try {
+      await postsAPI.deleteClientPost(id);
+      // remove from local list immediately
+      setPosts((prev) => (prev || []).filter((p) => p.id !== id));
+    } catch (err) {
+      setDeleteError(err?.message || "Failed to delete.");
+    } finally {
+      setIsDeletingId(null);
+    }
   };
 
   return (
@@ -84,92 +143,107 @@ export default function MyOffersClient() {
           Posted Requests ({myClientOffers.length})
         </h2>
 
-        <div className="mt-4 space-y-4">
-          {myClientOffers.length > 0 ? (
-            myClientOffers.map((request) => (
-              <article
-                key={request.id}
-                className="bg-white rounded-[22px] p-5 shadow-sm"
-              >
-                {/* Top line */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <img
-                      src={request.image}
-                      alt={request.name}
-                      className="w-11 h-11 rounded-full object-cover shrink-0"
-                    />
+        {deleteError ? (
+          <div className="mt-3 text-[12px] font-bold text-[#FF3B30]">
+            {deleteError}
+          </div>
+        ) : null}
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-[16px] font-extrabold text-[#2B3445] leading-none">
-                          {request.cargoType}
-                        </h3>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${request.badgeColor}`}
-                        >
-                          {request.badge}
-                        </span>
+        {isLoading ? (
+          <div className="py-10 text-center text-[#9CA3AF]">Loading offers...</div>
+        ) : loadError ? (
+          <div className="py-10 text-center">
+            <p className="text-red-500 font-semibold">{loadError}</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {myClientOffers.length > 0 ? (
+              myClientOffers.map((request) => (
+                <article
+                  key={request.id}
+                  className="bg-white rounded-[22px] p-5 shadow-sm"
+                >
+                  {/* Top line */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <img
+                        src={request.image}
+                        alt="me"
+                        className="w-11 h-11 rounded-full object-cover shrink-0"
+                      />
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-[16px] font-extrabold text-[#2B3445] leading-none">
+                            {request.cargoType}
+                          </h3>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${request.badgeColor}`}
+                          >
+                            {request.badge}
+                          </span>
+                        </div>
+
+                        <p className="text-[12px] text-[#9CA3AF] mt-1">
+                          {request.cargo} {request.price ? `• ${request.price}` : ""}
+                        </p>
                       </div>
-
-                      <p className="text-[12px] text-[#9CA3AF] mt-1">
-                        {request.cargo} • {request.price}
-                      </p>
                     </div>
                   </div>
-                </div>
 
-                {/* Route */}
-                <div className="mt-4 space-y-3">
-                  <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
-                    <span className="w-2 h-2 rounded-full bg-[#FF3B30] shrink-0" />
-                    <span className="truncate">{request.from}</span>
+                  {/* Route */}
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
+                      <span className="w-2 h-2 rounded-full bg-[#FF3B30] shrink-0" />
+                      <span className="truncate">{request.from}</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
+                      <span className="w-2 h-2 rounded-full border-2 border-[#FF3B30] shrink-0" />
+                      <span className="truncate">{request.to}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3 text-[14px] font-semibold text-[#4B5563]">
-                    <span className="w-2 h-2 rounded-full border-2 border-[#FF3B30] shrink-0" />
-                    <span className="truncate">{request.to}</span>
+
+                  {/* Note */}
+                  {request.note ? (
+                    <div className="mt-4 rounded-[14px] bg-[#F7F8FB] px-4 py-3">
+                      <p className="text-[10px] font-bold text-[#B0B7C3] uppercase tracking-wide">
+                        NOTE
+                      </p>
+                      <p className="text-[12px] italic text-[#6B7280] mt-2 leading-5">
+                        {request.note}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {/* Footer row */}
+                  <div className="mt-5 pt-4 border-t border-[#EEF0F4] flex items-center justify-between">
+                    <button
+                      onClick={() => router.push(`/ClientHome/Details?id=${request.id}`)}
+                      className="text-[#FF3B30] text-[16px] font-extrabold hover:opacity-80 transition"
+                    >
+                      View Details
+                    </button>
+
+                    <button
+                      onClick={() => handleDelete(request.id)}
+                      disabled={isDeletingId === request.id}
+                      className="h-11 px-6 rounded-[14px] border border-[#FF3B30] text-[#FF3B30] text-[14px] font-bold hover:bg-[#FFF1F0] transition disabled:opacity-60 disabled:cursor-not-allowed"
+                      aria-label={`Delete offer ${request.id}`}
+                    >
+                      {isDeletingId === request.id ? "Deleting..." : "Delete"}
+                    </button>
                   </div>
-                </div>
-
-                {/* Note */}
-                {request.note ? (
-                  <div className="mt-4 rounded-[14px] bg-[#F7F8FB] px-4 py-3">
-                    <p className="text-[10px] font-bold text-[#B0B7C3] uppercase tracking-wide">
-                      NOTE
-                    </p>
-                    <p className="text-[12px] italic text-[#6B7280] mt-2 leading-5">
-                      {request.note}
-                    </p>
-                  </div>
-                ) : null}
-
-                {/* Footer row like sample */}
-                <div className="mt-5 pt-4 border-t border-[#EEF0F4] flex items-center justify-between">
-                  <button
-                    onClick={() => router.push("/ClientHome/Details")}
-                    className="text-[#FF3B30] text-[16px] font-extrabold hover:opacity-80 transition"
-                  >
-                    View Details
-                  </button>
-
-                  <button
-                    onClick={() => handleDelete(request.id)}
-                    className="h-11 px-6 rounded-[14px] border border-[#FF3B30] text-[#FF3B30] text-[14px] font-bold hover:bg-[#FFF1F0] transition"
-                    aria-label={`Delete offer ${request.id}`}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </article>
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <p className="text-[#9CA3AF] text-[16px]">
-                You don’t have any client offers.
-              </p>
-            </div>
-          )}
-        </div>
+                </article>
+              ))
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-[#9CA3AF] text-[16px]">
+                  You don’t have any client offers.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Bottom nav */}

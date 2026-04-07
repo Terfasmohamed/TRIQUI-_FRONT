@@ -182,67 +182,98 @@ export const postsAPI = {
   listClientPosts: async () => {
     const response = await fetch(`${API_URL}/posts/client`, { method: "GET" });
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch client posts.");
-    }
-
-    // Your backend returns: { message, posts: [...] }
+    if (!response.ok) throw new Error(data.message || "Failed to fetch client posts.");
     return data.posts || [];
   },
 
   listShipperPosts: async () => {
     const response = await fetch(`${API_URL}/posts/shipper`, { method: "GET" });
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch shipper posts.");
-    }
-
+    if (!response.ok) throw new Error(data.message || "Failed to fetch shipper posts.");
     return data.posts || [];
   },
 
-  createClientPost: async (payload: any) => {
-    const token = authAPI.getToken();
-    if (!token) throw new Error("You are not authenticated.");
+  // Create a client post (will attach token if present)
+  createClientPost: async (postData: {
+    description?: string;
+    weight?: number | string;
+    volume?: number | string;
+    origin_wilaya: string;
+    destination: string;
+    phone?: string;
+    image?: string | null;
+  }) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("triqi_token") : null;
+
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
 
     const response = await fetch(`${API_URL}/posts/client`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify(postData),
     });
 
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to create client post.");
-    }
-
+    if (!response.ok) throw new Error(data.message || "Failed to create client post.");
     return data.post;
   },
 
-  createShipperPost: async (payload: any) => {
-    const token = authAPI.getToken();
-    if (!token) throw new Error("You are not authenticated.");
+  // Create a shipper post (will attach token if present)
+  createShipperPost: async (postData: {
+    origin_wilaya: string;
+    destination: string;
+    wilaya_passage?: any;
+    type?: string;
+    weight?: number | string;
+    volume?: number | string;
+    phone?: string;
+    description?: string;
+    image?: string | null;
+  }) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("triqi_token") : null;
+
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
 
     const response = await fetch(`${API_URL}/posts/shipper`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify(postData),
     });
 
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to create shipper post.");
-    }
-
+    if (!response.ok) throw new Error(data.message || "Failed to create shipper post.");
     return data.post;
+  },
+
+  // ---- NEW: Delete client post (protected by authMiddleware) ----
+  deleteClientPost: async (id: string | number) => {
+    const token = authAPI.getToken();
+    if (!token) throw new Error("You are not authenticated.");
+
+    const response = await fetch(`${API_URL}/posts/client/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const data = await response.json().catch(() => ({} as any));
+    if (!response.ok) throw new Error(data.message || "Failed to delete client post.");
+    return true;
+  },
+
+  // ---- NEW: Delete shipper post (protected by authMiddleware) ----
+  deleteShipperPost: async (id: string | number) => {
+    const token = authAPI.getToken();
+    if (!token) throw new Error("You are not authenticated.");
+
+    const response = await fetch(`${API_URL}/posts/shipper/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const data = await response.json().catch(() => ({} as any));
+    if (!response.ok) throw new Error(data.message || "Failed to delete shipper post.");
+    return true;
   },
 };
