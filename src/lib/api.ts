@@ -193,7 +193,22 @@ export const postsAPI = {
     return data.posts || [];
   },
 
-  // Create a client post (will attach token if present)
+  // ✅ NEW: Get ONE shipper post by id
+  getShipperPostById: async (id: string | number) => {
+    const response = await fetch(`${API_URL}/posts/shipper/${id}`, { method: "GET" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Failed to fetch shipper post.");
+    return data.post;
+  },
+
+  // ✅ NEW: Get ONE client post by id (optionnel)
+  getClientPostById: async (id: string | number) => {
+    const response = await fetch(`${API_URL}/posts/client/${id}`, { method: "GET" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Failed to fetch client post.");
+    return data.post;
+  },
+
   createClientPost: async (postData: {
     description?: string;
     weight?: number | string;
@@ -219,7 +234,6 @@ export const postsAPI = {
     return data.post;
   },
 
-  // Create a shipper post (will attach token if present)
   createShipperPost: async (postData: {
     origin_wilaya: string;
     destination: string;
@@ -247,7 +261,6 @@ export const postsAPI = {
     return data.post;
   },
 
-  // ---- NEW: Delete client post (protected by authMiddleware) ----
   deleteClientPost: async (id: string | number) => {
     const token = authAPI.getToken();
     if (!token) throw new Error("You are not authenticated.");
@@ -262,7 +275,6 @@ export const postsAPI = {
     return true;
   },
 
-  // ---- NEW: Delete shipper post (protected by authMiddleware) ----
   deleteShipperPost: async (id: string | number) => {
     const token = authAPI.getToken();
     if (!token) throw new Error("You are not authenticated.");
@@ -276,4 +288,5 @@ export const postsAPI = {
     if (!response.ok) throw new Error(data.message || "Failed to delete shipper post.");
     return true;
   },
+  
 };
