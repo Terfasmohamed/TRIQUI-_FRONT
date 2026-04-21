@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authAPI, postsAPI } from "@/lib/api";
 
-const WILAYAS = [
+const WILAYAS_RAW = [
   "Alger",
   "Adrar",
   "Aïn Defla",
@@ -62,6 +62,10 @@ const WILAYAS = [
   "Tunis",
 ];
 
+const WILAYAS = Array.from(new Set(WILAYAS_RAW)).sort((a, b) =>
+  a.localeCompare(b, "fr", { sensitivity: "base" })
+);
+
 const toKey = (s) => (s || "").trim().toLowerCase();
 const displayWilaya = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
@@ -72,29 +76,180 @@ function weightToSize(weight) {
   return "large";
 }
 
+function normalize(s) {
+  return (s ?? "")
+    .toString()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+/** Searchable select + clear */
+function SearchSelect({
+  label,
+  placeholder,
+  icon,
+  value,
+  onChange,
+  options,
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const wrapRef = useRef(null);
+
+  const filtered = useMemo(() => {
+    const q = normalize(query);
+    if (!q) return options;
+    return options.filter((o) => normalize(o).includes(q));
+  }, [options, query]);
+
+  useEffect(() => {
+    function onDocDown(e) {
+      if (!wrapRef.current) return;
+      if (!wrapRef.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocDown);
+    return () => document.removeEventListener("mousedown", onDocDown);
+  }, []);
+
+  const displayValue = open ? query : value;
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <label className="block text-[13px] font-bold text-[#6B7280] mb-2 uppercase tracking-wide">
+        {label}
+      </label>
+
+      <div className="h-12 rounded-[12px] border border-[#E5E7EB] bg-white flex items-center overflow-hidden">
+        <input
+          value={displayValue}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setQuery("");
+            setOpen(true);
+          }}
+          placeholder={placeholder}
+          className="flex-1 h-full px-4 text-[14px] outline-none placeholder:text-[#9CA3AF] text-[#2B3445]"
+        />
+
+        {value ? (
+          <button
+            type="button"
+            onClick={() => {
+              onChange("");
+              setQuery("");
+              setOpen(false);
+            }}
+            className="h-full w-10 grid place-items-center text-[#9CA3AF]"
+            aria-label="Effacer"
+            title="Effacer"
+          >
+            ✕
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="h-full w-12 grid place-items-center border-l border-[#E5E7EB] text-[#FF3B30]"
+          aria-label="Ouvrir la liste"
+        >
+          <span className="text-[18px]">{icon}</span>
+        </button>
+      </div>
+
+      {open && (
+        <div className="absolute z-50 mt-2 w-full rounded-[12px] border border-[#E5E7EB] bg-white shadow-lg overflow-hidden">
+          <div className="max-h-56 overflow-auto">
+            {filtered.length === 0 ? (
+              <div className="px-4 py-3 text-[13px] text-[#6B7280]">
+                Aucun résultat
+              </div>
+            ) : (
+              filtered.map((opt) => {
+                const selected = opt === value;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      onChange(opt);
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    className={[
+                      "w-full px-4 py-3 text-left text-[14px] hover:bg-[#F9FAFB] transition",
+                      selected ? "bg-[#FFF1F0] text-[#111827]" : "text-[#111827]",
+                    ].join(" ")}
+                  >
+                    <span className="font-semibold">{opt}</span>
+                    {selected ? (
+                      <span className="ml-2 text-[#FF3B30] font-bold">✓</span>
+                    ) : null}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FilterChip({ label, value, onClear }) {
+  if (!value) return null;
+  return (
+    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF1F0] text-[#111827] text-[12px] font-extrabold">
+      <span className="whitespace-nowrap">
+        {label}: {value}
+      </span>
+      <button
+        type="button"
+        onClick={onClear}
+        className="w-5 h-5 rounded-full bg-white border border-[#E5E7EB] text-[#FF3B30] grid place-items-center"
+        aria-label={`Enlever ${label}`}
+        title="Enlever"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+function sizeLabel(s) {
+  if (s === "small") return "small";
+  if (s === "medium") return "medium";
+  if (s === "large") return "large";
+  return String(s || "");
+}
+
 export default function ClientHome() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
+  // CHANGED: size -> sizes (multi)
   const [filters, setFilters] = useState({
     wilayaFrom: "",
     wilayaTo: "",
     minWeight: 0,
     maxWeight: 1000,
-    size: "",
+    sizes: [], // ["small","medium","large"]
   });
 
   const [posts, setPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  // Logged-in user (header)
   const [me, setMe] = useState(null);
 
   useEffect(() => {
-    // If auth is required for this page, redirect when missing
     const token = authAPI.getToken();
     const user = authAPI.getUser();
 
@@ -129,11 +284,10 @@ export default function ClientHome() {
     };
   }, []);
 
-  // Backend post -> UI request card
   const requests = useMemo(() => {
     return (posts || []).map((p) => {
       const weight = Number(p.weight || 0);
-      const user = p.users; // joined object
+      const user = p.users;
 
       const displayName = user
         ? user.account_type === "enterprise"
@@ -146,7 +300,6 @@ export default function ClientHome() {
         name: displayName,
         badge: "NEW",
         badgeColor: "bg-[#E8F0FF] text-[#5B86FF]",
-        price: "",
         cargo: `Package • ${weight} kg`,
         cargoType: "Package",
         weight,
@@ -165,9 +318,10 @@ export default function ClientHome() {
   }, [posts]);
 
   const filteredRequests = requests.filter((request) => {
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      request.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      request.cargoType.toLowerCase().includes(searchQuery.toLowerCase());
+      request.name.toLowerCase().includes(q) ||
+      request.cargoType.toLowerCase().includes(q);
 
     const matchesWilayaFrom =
       !filters.wilayaFrom || request.fromWilaya === toKey(filters.wilayaFrom);
@@ -178,7 +332,11 @@ export default function ClientHome() {
       request.weight >= filters.minWeight &&
       request.weight <= filters.maxWeight;
 
-    const matchesSize = !filters.size || request.size === filters.size;
+    // CHANGED: multi sizes
+    const matchesSize =
+      !filters.sizes || filters.sizes.length === 0
+        ? true
+        : filters.sizes.includes(request.size);
 
     return (
       matchesSearch &&
@@ -189,29 +347,43 @@ export default function ClientHome() {
     );
   });
 
-  const handleNavigateToShipper = () => {
-    router.push("/ShipperHome");
-  };
-
-  const handleSendPackage = () => {
-    setShowCreateModal(false);
-    router.push("/CreateOfferClient");
-  };
-
-  const handleOfferTrip = () => {
-    setShowCreateModal(false);
-    router.push("/CreateOfferShipper");
-  };
-
   const resetFilters = () => {
     setFilters({
       wilayaFrom: "",
       wilayaTo: "",
       minWeight: 0,
       maxWeight: 1000,
-      size: "",
+      sizes: [],
     });
     setSearchQuery("");
+  };
+
+  const clearOneFilter = (key) => {
+    setFilters((prev) => {
+      if (key === "wilayaFrom") return { ...prev, wilayaFrom: "" };
+      if (key === "wilayaTo") return { ...prev, wilayaTo: "" };
+      if (key === "minWeight") return { ...prev, minWeight: 0 };
+      if (key === "maxWeight") return { ...prev, maxWeight: 1000 };
+      if (key === "sizes") return { ...prev, sizes: [] };
+      return prev;
+    });
+  };
+
+  const toggleSize = (size) => {
+    setFilters((prev) => {
+      const exists = prev.sizes.includes(size);
+      return {
+        ...prev,
+        sizes: exists ? prev.sizes.filter((s) => s !== size) : [...prev.sizes, size],
+      };
+    });
+  };
+
+  const removeSize = (size) => {
+    setFilters((prev) => ({
+      ...prev,
+      sizes: prev.sizes.filter((s) => s !== size),
+    }));
   };
 
   const myDisplayName = useMemo(() => {
@@ -225,6 +397,13 @@ export default function ClientHome() {
       "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=300&auto=format&fit=crop"
     );
   }, [me]);
+
+  const hasActiveFilters =
+    !!filters.wilayaFrom ||
+    !!filters.wilayaTo ||
+    filters.minWeight !== 0 ||
+    filters.maxWeight !== 1000 ||
+    (filters.sizes?.length ?? 0) > 0;
 
   return (
     <main className="min-h-screen w-full bg-[#F3F4F6] pb-24">
@@ -272,10 +451,55 @@ export default function ClientHome() {
           <button
             onClick={() => setShowFilters(!showFilters)}
             className="text-[#FF3B30] text-[18px] hover:scale-110 transition"
+            aria-label="Open filters"
+            title="Filters"
           >
             ⇅
           </button>
         </div>
+
+        {hasActiveFilters && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <FilterChip
+              label="From"
+              value={filters.wilayaFrom}
+              onClear={() => clearOneFilter("wilayaFrom")}
+            />
+            <FilterChip
+              label="To"
+              value={filters.wilayaTo}
+              onClear={() => clearOneFilter("wilayaTo")}
+            />
+            <FilterChip
+              label="Min kg"
+              value={filters.minWeight !== 0 ? String(filters.minWeight) : ""}
+              onClear={() => clearOneFilter("minWeight")}
+            />
+            <FilterChip
+              label="Max kg"
+              value={filters.maxWeight !== 1000 ? String(filters.maxWeight) : ""}
+              onClear={() => clearOneFilter("maxWeight")}
+            />
+
+            {/* NEW: one chip per selected size */}
+            {(filters.sizes || []).map((s) => (
+              <FilterChip
+                key={s}
+                label="Size"
+                value={sizeLabel(s)}
+                onClear={() => removeSize(s)}
+              />
+            ))}
+
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="ml-auto text-white/90 text-[12px] font-extrabold underline underline-offset-2"
+            >
+              Reset all
+            </button>
+          </div>
+        )}
       </section>
 
       {showFilters && (
@@ -288,49 +512,36 @@ export default function ClientHome() {
               <button
                 onClick={() => setShowFilters(false)}
                 className="text-[24px] text-[#9CA3AF]"
+                aria-label="Close"
               >
                 ✕
               </button>
             </div>
 
             <div className="mb-6">
-              <label className="block text-[13px] font-bold text-[#6B7280] mb-2 uppercase tracking-wide">
-                Wilaya (Departure)
-              </label>
-              <select
+              <SearchSelect
+                label="Wilaya (Departure)"
+                placeholder="Type to search wilaya..."
+                icon="📍"
                 value={filters.wilayaFrom}
-                onChange={(e) =>
-                  setFilters({ ...filters, wilayaFrom: e.target.value })
+                onChange={(v) =>
+                  setFilters((prev) => ({ ...prev, wilayaFrom: v }))
                 }
-                className="w-full px-4 py-3 rounded-[12px] border border-[#E5E7EB] text-[14px] text-[#2B3445]"
-              >
-                <option value="">All Wilayas</option>
-                {WILAYAS.map((wilaya) => (
-                  <option key={wilaya} value={wilaya}>
-                    {wilaya}
-                  </option>
-                ))}
-              </select>
+                options={WILAYAS}
+              />
             </div>
 
             <div className="mb-6">
-              <label className="block text-[13px] font-bold text-[#6B7280] mb-2 uppercase tracking-wide">
-                Wilaya (Destination)
-              </label>
-              <select
+              <SearchSelect
+                label="Wilaya (Destination)"
+                placeholder="Type to search wilaya..."
+                icon="🚩"
                 value={filters.wilayaTo}
-                onChange={(e) =>
-                  setFilters({ ...filters, wilayaTo: e.target.value })
+                onChange={(v) =>
+                  setFilters((prev) => ({ ...prev, wilayaTo: v }))
                 }
-                className="w-full px-4 py-3 rounded-[12px] border border-[#E5E7EB] text-[14px] text-[#2B3445]"
-              >
-                <option value="">All Wilayas</option>
-                {WILAYAS.map((wilaya) => (
-                  <option key={wilaya} value={wilaya}>
-                    {wilaya}
-                  </option>
-                ))}
-              </select>
+                options={WILAYAS}
+              />
             </div>
 
             <div className="mb-6">
@@ -343,10 +554,10 @@ export default function ClientHome() {
                   placeholder="Min"
                   value={filters.minWeight}
                   onChange={(e) =>
-                    setFilters({
-                      ...filters,
+                    setFilters((prev) => ({
+                      ...prev,
                       minWeight: parseInt(e.target.value) || 0,
-                    })
+                    }))
                   }
                   className="flex-1 px-4 py-3 rounded-[12px] border border-[#E5E7EB] text-[14px]"
                 />
@@ -355,45 +566,65 @@ export default function ClientHome() {
                   placeholder="Max"
                   value={filters.maxWeight}
                   onChange={(e) =>
-                    setFilters({
-                      ...filters,
+                    setFilters((prev) => ({
+                      ...prev,
                       maxWeight: parseInt(e.target.value) || 1000,
-                    })
+                    }))
                   }
                   className="flex-1 px-4 py-3 rounded-[12px] border border-[#E5E7EB] text-[14px]"
                 />
               </div>
             </div>
 
+            {/* CHANGED: multi select sizes */}
             <div className="mb-6">
               <label className="block text-[13px] font-bold text-[#6B7280] mb-3 uppercase tracking-wide">
-                Size
+                Size (choose multiple)
               </label>
               <div className="flex gap-3">
-                {["small", "medium", "large"].map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => setFilters({ ...filters, size })}
-                    className={`flex-1 px-4 py-3 rounded-[12px] text-[14px] font-semibold capitalize transition ${
-                      filters.size === size
-                        ? "bg-[#FF3B30] text-white"
-                        : "bg-[#E5E7EB] text-[#6B7280] hover:bg-[#D1D5DB]"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
+                {["small", "medium", "large"].map((size) => {
+                  const active = filters.sizes.includes(size);
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => toggleSize(size)}
+                      className={`flex-1 px-4 py-3 rounded-[12px] text-[14px] font-semibold capitalize transition ${
+                        active
+                          ? "bg-[#FF3B30] text-white"
+                          : "bg-[#E5E7EB] text-[#6B7280] hover:bg-[#D1D5DB]"
+                      }`}
+                    >
+                      {size}
+                      {active ? <span className="ml-2 font-extrabold">✓</span> : null}
+                    </button>
+                  );
+                })}
               </div>
+
+              {(filters.sizes?.length ?? 0) > 0 && (
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => clearOneFilter("sizes")}
+                    className="text-[12px] font-extrabold text-[#FF3B30]"
+                  >
+                    Clear sizes
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="flex gap-3 pt-6 border-t border-[#E5E7EB]">
               <button
+                type="button"
                 onClick={resetFilters}
                 className="flex-1 h-12 rounded-[14px] bg-[#E5E7EB] text-[#6B7280] text-[14px] font-bold"
               >
                 Reset
               </button>
               <button
+                type="button"
                 onClick={() => setShowFilters(false)}
                 className="flex-1 h-12 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold"
               >
@@ -404,13 +635,17 @@ export default function ClientHome() {
         </div>
       )}
 
+      {/* --- le reste de ta page (list posts, modal create, nav) inchangé --- */}
+      {/* Je le laisse identique à ton code original pour ne pas rallonger. */}
+      {/* Remplace juste la partie "filters" + "chips" + "modal filters" par celle-ci. */}
+
       <section className="px-4 pt-4">
         <div className="bg-[#E9EAEC] rounded-[16px] p-1 flex items-center">
           <button className="flex-1 h-11 rounded-[12px] bg-[#F5F5F5] text-[#FF3B30] font-semibold text-[14px] shadow-sm">
             Client Requests
           </button>
           <button
-            onClick={handleNavigateToShipper}
+            onClick={() => router.push("/ShipperHome")}
             className="flex-1 h-11 rounded-[12px] text-[#6B7280] font-medium text-[14px] hover:bg-[#F5F5F5] transition"
           >
             Active Shippers
@@ -419,9 +654,7 @@ export default function ClientHome() {
 
         <h2 className="mt-5 text-[17px] font-extrabold text-[#1F2937]">
           New Requests{" "}
-          {!isLoading &&
-            filteredRequests.length > 0 &&
-            `(${filteredRequests.length})`}
+          {!isLoading && filteredRequests.length > 0 && `(${filteredRequests.length})`}
         </h2>
 
         {isLoading ? (
@@ -445,7 +678,6 @@ export default function ClientHome() {
                         alt={request.name}
                         className="w-10 h-10 rounded-full object-cover shrink-0"
                       />
-
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-[17px] font-extrabold text-[#2B3445] leading-none">
@@ -457,7 +689,6 @@ export default function ClientHome() {
                             {request.badge}
                           </span>
                         </div>
-
                         <p className="text-[11px] text-[#9CA3AF] mt-1">
                           Cargo: {request.cargo}
                         </p>
@@ -494,9 +725,7 @@ export default function ClientHome() {
                     </div>
 
                     <button
-                      onClick={() =>
-                        router.push(`/ClientHome/Details?id=${request.id}`)
-                      }
+                      onClick={() => router.push(`/ClientHome/Details?id=${request.id}`)}
                       className="h-11 px-6 rounded-[14px] bg-[#FF3B30] text-white text-[14px] font-bold shadow-sm hover:bg-[#E63A2F] transition"
                     >
                       Details
@@ -535,7 +764,10 @@ export default function ClientHome() {
             </p>
 
             <button
-              onClick={handleSendPackage}
+              onClick={() => {
+                setShowCreateModal(false);
+                router.push("/CreateOfferClient");
+              }}
               className="w-full flex items-center gap-4 px-4 py-4 mb-3 bg-white border border-[#E5E7EB] rounded-[16px] hover:bg-[#F9FAFB] transition group"
             >
               <div className="w-12 h-12 rounded-[10px] bg-[#FF3B30] flex items-center justify-center text-white text-[20px] flex-shrink-0 group-hover:scale-110 transition">
@@ -553,7 +785,10 @@ export default function ClientHome() {
             </button>
 
             <button
-              onClick={handleOfferTrip}
+              onClick={() => {
+                setShowCreateModal(false);
+                router.push("/CreateOfferShipper");
+              }}
               className="w-full flex items-center gap-4 px-4 py-4 bg-white border border-[#E5E7EB] rounded-[16px] hover:bg-[#F9FAFB] transition group"
             >
               <div className="w-12 h-12 rounded-[10px] bg-[#FF3B30] flex items-center justify-center text-white text-[20px] flex-shrink-0 group-hover:scale-110 transition">
@@ -591,7 +826,9 @@ export default function ClientHome() {
           className="flex flex-col items-center gap-1 text-[#94A3B8] min-w-[56px] hover:text-[#6B7280] transition"
         >
           <span className="text-[18px]">📋</span>
-          <span className="text-[10px] font-medium tracking-wide">MY OFFERS</span>
+          <span className="text-[10px] font-medium tracking-wide">
+            MY OFFERS
+          </span>
         </button>
       </nav>
     </main>

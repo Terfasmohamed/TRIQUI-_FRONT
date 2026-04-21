@@ -1,254 +1,238 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { postsAPI } from "@/lib/api";
 
 export default function ShipperDetails() {
   const router = useRouter();
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const searchParams = useSearchParams();
 
-  // Données exemple - À remplacer par les données réelles
-  const offer = {
-    id: 1,
-    name: "Ahmed Benali",
-    vehicleType: "Large Van",
-    from: "Alger",
-    to: "Oran",
-    date: "14:30 26 Dec 2026",
-    phone: "+213 555 123 456",
-    availableWeight: 800,
-    availableVolume: "4.2 M",
-    passages: ["Béchar", "Tiaret"],
-    images: [
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=600&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=600&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=600&auto=format&fit=crop",
-    ],
-    description:
-      "Going to Oran Tuesday. I have blankets and straps for fragile items. Can pick up along the highway. Professional and reliable driver with 10 years of experience.",
-  };
+  const id = searchParams.get("id");
+
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [offer, setOffer] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const run = async () => {
+      try {
+        setError("");
+        setLoading(true);
+
+        if (!id) {
+          setError("Missing offer id in URL. Example: /ShipperHome/Details?id=1");
+          return;
+        }
+
+        const post = await postsAPI.getShipperPostById(id);
+        setOffer(post);
+      } catch (e) {
+        setError(e?.message || "Failed to load offer details.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    run();
+  }, [id]);
+
+  const images = useMemo(() => {
+    if (!offer) return [];
+    if (Array.isArray(offer.images)) return offer.images.filter(Boolean);
+    if (offer.image) return [offer.image];
+    return [];
+  }, [offer]);
 
   const nextImage = () => {
-    setCurrentImageIndex((prev) =>
-      prev === offer.images.length - 1 ? 0 : prev + 1
-    );
+    setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
   };
 
   const prevImage = () => {
-    setCurrentImageIndex((prev) =>
-      prev === 0 ? offer.images.length - 1 : prev - 1
-    );
+    setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
   };
+
+  const from = offer?.origin_wilaya || "";
+  const to = offer?.destination || "";
+  const vehicleType = offer?.type || "—";
+  const phone = offer?.phone || "—";
+  const availableWeight = offer?.weight ?? "—";
+  const availableVolume = offer?.volume ?? "—";
+  const passages = offer?.wilaya_passage || [];
+  const dateText = offer?.created_at ? new Date(offer.created_at).toLocaleString() : "—";
 
   return (
     <main className="min-h-screen w-full bg-[#F3F4F6]">
-      {/* Header */}
       <section className="bg-white px-4 pt-4 pb-4 border-b-2 border-[#3B82F6]">
         <div className="flex items-center justify-between">
-          <button
-            onClick={() => router.back()}
-            className="text-[#1F2937] text-[24px] leading-none"
-          >
+          <button onClick={() => router.back()} className="text-[#1F2937] text-[24px] leading-none">
             ←
           </button>
-          <h1 className="text-[#1F2937] text-[18px] font-extrabold leading-none">
-            Offer Details
-          </h1>
-          <div className="w-[24px]"></div>
+          <h1 className="text-[#1F2937] text-[18px] font-extrabold leading-none">Offer Details</h1>
+          <div className="w-[24px]" />
         </div>
       </section>
 
       <section className="px-4 pt-6 pb-8">
-        {/* Main Card */}
-        <div className="bg-white rounded-[20px] p-6 shadow-sm">
-          {/* Location Header */}
-          <div className="mb-6 pb-6 border-b border-[#E5E7EB]">
-            <h2 className="text-[16px] font-extrabold text-[#1F2937] mb-2">
-              {offer.from}, Algérie → {offer.to}, Algérie
-            </h2>
-            <p className="text-[14px] text-[#6B7280]">{offer.vehicleType}</p>
+        {loading && (
+          <div className="bg-white rounded-[20px] p-6 shadow-sm">
+            <p className="text-[14px] text-[#6B7280]">Loading...</p>
           </div>
+        )}
 
-          {/* Images Carousel */}
-          {offer.images.length > 0 && (
+        {!loading && error && (
+          <div className="bg-white rounded-[20px] p-6 shadow-sm">
+            <p className="text-[14px] text-red-600">{error}</p>
+            <div className="mt-4">
+              <button
+                onClick={() => router.back()}
+                className="w-full h-12 rounded-[12px] border-2 border-[#E5E7EB] text-[#6B7280] text-[14px] font-semibold hover:bg-[#F9FAFB] transition"
+              >
+                Back
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && offer && (
+          <div className="bg-white rounded-[20px] p-6 shadow-sm">
             <div className="mb-6 pb-6 border-b border-[#E5E7EB]">
-              <div className="relative w-full rounded-[14px] overflow-hidden bg-[#F3F4F6] mb-3">
-                <img
-                  src={offer.images[currentImageIndex]}
-                  alt={`vehicle ${currentImageIndex + 1}`}
-                  className="w-full h-80 object-cover"
-                />
-
-                {/* Navigation Buttons */}
-                {offer.images.length > 1 && (
-                  <>
-                    <button
-                      onClick={prevImage}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#1F2937] hover:bg-white transition"
-                    >
-                      ‹
-                    </button>
-                    <button
-                      onClick={nextImage}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#1F2937] hover:bg-white transition"
-                    >
-                      ›
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {/* Image Indicators */}
-              {offer.images.length > 1 && (
-                <div className="flex items-center justify-center gap-2">
-                  {offer.images.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setCurrentImageIndex(index)}
-                      className={`w-2 h-2 rounded-full transition ${
-                        index === currentImageIndex
-                          ? "bg-[#FF3B30]"
-                          : "bg-[#D1D5DB]"
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Details List */}
-          <div className="space-y-4">
-            {/* Date */}
-            <div className="flex items-center gap-4">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                📅
-              </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">Date</span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.date}
-              </span>
+              <h2 className="text-[16px] font-extrabold text-[#1F2937] mb-2">
+                {from}, Algérie → {to}, Algérie
+              </h2>
+              <p className="text-[14px] text-[#6B7280]">{vehicleType}</p>
             </div>
 
-            {/* Vehicle Type */}
-            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                🚚
-              </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">
-                Vehicle Type
-              </span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.vehicleType}
-              </span>
-            </div>
+            {images.length > 0 && (
+              <div className="mb-6 pb-6 border-b border-[#E5E7EB]">
+                <div className="relative w-full rounded-[14px] overflow-hidden bg-[#F3F4F6] mb-3">
+                  <img
+                    src={images[currentImageIndex]}
+                    alt={`vehicle ${currentImageIndex + 1}`}
+                    className="w-full h-80 object-cover"
+                  />
 
-            {/* Available Weight */}
-            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                ⚖️
-              </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">
-                Available Weight
-              </span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.availableWeight}Kg
-              </span>
-            </div>
-
-            {/* Available Volume */}
-            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                📦
-              </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">
-                Available Volume
-              </span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.availableVolume}
-              </span>
-            </div>
-
-            {/* From */}
-            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                📍
-              </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">From</span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.from}
-              </span>
-            </div>
-
-            {/* To */}
-            <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                🎯
-              </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">To</span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.to}
-              </span>
-            </div>
-
-            {/* Passages */}
-            {offer.passages.length > 0 && (
-              <div className="flex items-start gap-4 pb-4 border-b border-[#E5E7EB]">
-                <div className="w-6 h-6 flex items-center justify-center text-[18px] mt-1">
-                  🛣️
-                </div>
-                <div className="flex-1">
-                  <span className="text-[14px] text-[#6B7280] block">
-                    Passing Through
-                  </span>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {offer.passages.map((passage, index) => (
-                      <span
-                        key={index}
-                        className="px-3 py-1 bg-[#F0F0F0] text-[12px] font-semibold text-[#2B3445] rounded-full"
+                  {images.length > 1 && (
+                    <>
+                      <button
+                        onClick={prevImage}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#1F2937] hover:bg-white transition"
                       >
-                        {passage}
-                      </span>
+                        ‹
+                      </button>
+                      <button
+                        onClick={nextImage}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#1F2937] hover:bg-white transition"
+                      >
+                        ›
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {images.length > 1 && (
+                  <div className="flex items-center justify-center gap-2">
+                    {images.map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setCurrentImageIndex(index)}
+                        className={`w-2 h-2 rounded-full transition ${
+                          index === currentImageIndex ? "bg-[#FF3B30]" : "bg-[#D1D5DB]"
+                        }`}
+                      />
                     ))}
                   </div>
-                </div>
+                )}
               </div>
             )}
 
-            {/* Phone */}
-            <div className="flex items-center gap-4">
-              <div className="w-6 h-6 flex items-center justify-center text-[18px]">
-                📱
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">📅</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">Date</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">{dateText}</span>
               </div>
-              <span className="text-[14px] text-[#6B7280] min-w-32">Phone</span>
-              <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
-                {offer.phone}
-              </span>
+
+              <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">🚚</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">Vehicle Type</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">{vehicleType}</span>
+              </div>
+
+              <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">⚖️</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">Available Weight</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                  {availableWeight}Kg
+                </span>
+              </div>
+
+              <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">📦</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">Available Volume</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">
+                  {availableVolume} m³
+                </span>
+              </div>
+
+              <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">📍</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">From</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">{from}</span>
+              </div>
+
+              <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">🎯</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">To</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">{to}</span>
+              </div>
+
+              {Array.isArray(passages) && passages.length > 0 && (
+                <div className="flex items-start gap-4 pb-4 border-b border-[#E5E7EB]">
+                  <div className="w-6 h-6 flex items-center justify-center text-[18px] mt-1">🛣️</div>
+                  <div className="flex-1">
+                    <span className="text-[14px] text-[#6B7280] block">Passing Through</span>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {passages.map((passage, index) => (
+                        <span
+                          key={index}
+                          className="px-3 py-1 bg-[#F0F0F0] text-[12px] font-semibold text-[#2B3445] rounded-full"
+                        >
+                          {passage}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-4">
+                <div className="w-6 h-6 flex items-center justify-center text-[18px]">📱</div>
+                <span className="text-[14px] text-[#6B7280] min-w-32">Phone</span>
+                <span className="text-[14px] font-semibold text-[#2B3445] flex-1">{phone}</span>
+              </div>
+            </div>
+
+            {offer.description && (
+              <div className="mt-6 pt-6 border-t border-[#E5E7EB]">
+                <h3 className="text-[13px] font-bold text-[#6B7280] uppercase tracking-wide mb-3">
+                  Description
+                </h3>
+                <p className="text-[13px] text-[#6B7280] leading-6">{offer.description}</p>
+              </div>
+            )}
+
+            <div className="mt-8">
+              <button
+                onClick={() => router.back()}
+                className="w-full h-12 rounded-[12px] border-2 border-[#E5E7EB] text-[#6B7280] text-[14px] font-semibold hover:bg-[#F9FAFB] transition"
+              >
+                Back
+              </button>
             </div>
           </div>
-
-          {/* Description Section */}
-          {offer.description && (
-            <div className="mt-6 pt-6 border-t border-[#E5E7EB]">
-              <h3 className="text-[13px] font-bold text-[#6B7280] uppercase tracking-wide mb-3">
-                Description
-              </h3>
-              <p className="text-[13px] text-[#6B7280] leading-6">
-                {offer.description}
-              </p>
-            </div>
-          )}
-
-          {/* Back Button */}
-          <div className="mt-8">
-            <button
-              onClick={() => router.back()}
-              className="w-full h-12 rounded-[12px] border-2 border-[#E5E7EB] text-[#6B7280] text-[14px] font-semibold hover:bg-[#F9FAFB] transition"
-            >
-              Back
-            </button>
-          </div>
-        </div>
+        )}
       </section>
     </main>
   );
