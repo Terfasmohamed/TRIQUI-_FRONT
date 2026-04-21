@@ -288,4 +288,5 @@ export const postsAPI = {
     if (!response.ok) throw new Error(data.message || "Failed to delete shipper post.");
     return true;
   },
+  
 };
